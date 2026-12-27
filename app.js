@@ -12,6 +12,7 @@ const I = {
   learn: svg('<path d="M3 9l9-4 9 4-9 4zM7 11v5c3 2.500 7 2.500 10 0v-5"/>'),
   gram: svg('<path d="M4 19L9.500 5 15 19M6 14h7M17 9h4M17 13h4M17 17h4"/>'),
   ai: svg('<path d="M12 3l1.800 4.700L18.500 9.500l-4.700 1.800L12 16l-1.800-4.700L5.500 9.500l4.700-1.800zM19 15v5M16.500 17.500h5M4 17h4"/>'),
+  owner: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
   book: svg('<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h6"/>')
 };
 // code: অনুবাদের কোড, bcp: ভয়েসের কোড, i: data.js-এ বাক্যের ঘর
@@ -26,7 +27,7 @@ const LANGS = {
   it: {n: 'Italiano (ইতালিয়ান)', bcp: 'it-IT', mic: 'Tocca per parlare'}
 };
 const BN = {n: 'বাংলা', bcp: 'bn-BD', i: 0};
-const ALL = LESSONS.flatMap(l => l.p.map((p, k) => ({id: l.id + k, l, p})));
+const ALL = LESSONS.flatMap(l => l.p.map((p, k) => ({id: l.id + k, l, p, s: l.at[k]})));
 
 // ---------- সংরক্ষণ ----------
 const S = {done: {}, days: [], miss: {}, lang: 'en', who: '', score: {}};
@@ -164,7 +165,7 @@ let guarded = false;
 const guard = () => { if (inClaude || guarded) return; try { history.pushState({in: 1}, ''); guarded = true; } catch {} };
 addEventListener('popstate', () => {
   guarded = false;
-  if (!$('v-run').hidden) show(home);
+  if (!$('v-run').hidden) goHome();
   else if (!$('v-book').hidden && folder) closeFolder();
   else if (!$('v-who').hidden && S.who) show('learn');
   else history.back();
@@ -175,6 +176,9 @@ let bl = LANGS[S.lang].i ? S.lang : 'en', folder = null, bookTop = 0;
 const fgroups = () => { const k = g => g === FOLDERS[0] ? -1 : g[1] === S.who ? 0 : g[1] === 'all' ? 1 : 2; return [...FOLDERS].sort((a, b) => k(a) - k(b)); };
 const ftile = (id, f) => { const l = LESSONS.find(l => l.id === id); return `<button class="fold" data-f="${id}"><i>${svg(f[1], 30)}</i><b>${l.name}</b><small>${f[0]}</small><em>${bnNum(l.p.length)}টি বাক্য</em></button>`; };
 const prow = (x, k) => { const i = LANGS[k].i; return `<button class="row" data-id="${x.id}" data-k="${k}"><span>${x.p[0]}<b style="display:block;font-size:19px;color:var(--blue)" dir="auto" lang="${k}">${x.p[i]}</b>${k === 'ar' ? '' : `<small>${x.p[i + 1]}</small>`}</span><i class="play">${I.vol}</i></button>`; };
+// প্রতিটি পাঠ ৭ ধাপে ভাগ করা। প্রথম ধাপের চাবি আগের মতোই পাঠের id, তাই পুরোনো অগ্রগতি থেকে যায়
+const part = (l, s) => ALL.filter(x => x.l === l && x.s === s), pk = (l, s) => s ? l.id + '_' + s : l.id;
+const partsDone = l => l.steps.filter((n, s) => S.done[pk(l, s)]).length;
 const book = () => {
   const f = clean($('find').value), l = folder && LESSONS.find(l => l.id === folder);
   $('bfind').hidden = !!l; $('bhead').hidden = !l;
@@ -185,7 +189,9 @@ const book = () => {
   if (l) {
     const all = fgroups().flatMap(g => Object.keys(g[2])), nx = all[(all.indexOf(folder) + 1) % all.length], info = FOLDERS.find(g => g[2][folder])[2][folder];
     $('bhead').innerHTML = `<button class="btn alt back" data-back>${svg('<path d="M15 5l-7 7 7 7"/>', 22)} সব ফোল্ডার</button><div class="fhead"><i>${svg(info[1], 34)}</i><div><h2 class="big">${l.name}</h2><p>${info[0]}</p></div></div>`;
-    $('list').innerHTML = '<p class="note" style="margin:8px 0 0">বাক্যে চাপ দিলে শুনতে পাবেন।</p>' + ALL.filter(x => x.l === l).map(x => prow(x, k)).join('') +
+    $('list').innerHTML = '<p class="note" style="margin:8px 0 0">বাক্যে চাপ দিলে শুনতে পাবেন।</p>' + (k === 'en' ? '' : `<p class="note" style="margin:4px 0 0">${LANGS[k].n} ভাষায় এই ফোল্ডারের জরুরি বাক্যগুলো আছে। পুরো ৫০টি পাবেন English-এ।</p>`) +
+      (k === 'en' ? `<div class="chips" id="steps">${l.steps.map((n, s) => `<button data-s="${s}">${bnNum(s + 1)}. ${n}</button>`).join('')}</div>` : '') +
+      l.steps.map((n, s) => { const r = part(l, s).filter(x => x.p[LANGS[k].i]); return r.length ? `<h2 class="t step" id="st${s}">${bnNum(s + 1)}. ${n}</h2>` + r.map(x => prow(x, k)).join('') + (k === 'en' ? `<button class="btn alt wide" style="margin-top:12px" data-prac="${s}">${S.done[pk(l, s)] ? 'আবার প্র্যাকটিস করুন' : 'এই ধাপ প্র্যাকটিস করুন'}</button>` : '') : ''; }).join('') +
       `<div class="bfoot"><button class="btn wide" data-f="${nx}">পরের ফোল্ডার: ${LESSONS.find(l => l.id === nx).name}</button><button class="btn alt wide" data-back>সব ফোল্ডারে ফিরুন</button></div>`;
     return;
   }
@@ -197,50 +203,56 @@ const book = () => {
 };
 const openFolder = id => { stopAll(); if (!folder) bookTop = $('main').scrollTop; folder = id; guard(); book(); $('main').scrollTop = 0; };
 const closeFolder = () => { stopAll(); folder = null; book(); $('main').scrollTop = bookTop; };
-$('v-book').onclick = e => { if (e.target.closest('[data-back]')) closeFolder(); else { const b = e.target.closest('[data-f]'); if (b) openFolder(b.dataset.f); } };
+$('v-book').onclick = e => { const j = e.target.closest('[data-s]'), pr = e.target.closest('[data-prac]');
+  if (j) { $('st' + j.dataset.s).scrollIntoView(); return; }
+  if (pr) { const id = folder, s = +pr.dataset.prac, top = bookTop; home = 'book'; ret = () => { show('book'); openFolder(id); bookTop = top; $('st' + s).scrollIntoView(); }; lesson(lessonBy(id), s); return; }
+  if (e.target.closest('[data-back]')) closeFolder(); else { const b = e.target.closest('[data-f]'); if (b) openFolder(b.dataset.f); } };
 $('blang').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { bl = b.dataset.l; book(); } };
 $('find').oninput = book;
 $('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { const k = b.dataset.k; speak(ALL.find(x => x.id === b.dataset.id).p[LANGS[k].i], LANGS[k].bcp, .85); } };
 
 // ---------- প্র্যাকটিস ----------
-let installEv = null, home = 'learn';
+let installEv = null, home = 'learn', ret = null;
+// প্র্যাকটিস শেষে যেখান থেকে এসেছিলেন সেখানেই ফেরে
+const goHome = () => { const f = ret; ret = null; if (f) f(); else show(home); };
 const lessonBy = id => LESSONS.find(l => l.id === id), wordBy = id => WORDS.find(w => w.id === id);
 const row = (go, dot, t, d, done) => `<button class="row ${done ? 'done' : ''}" data-go="${go}"><i class="dot">${dot}</i><span><b>${t}</b><small>${d}</small></span></button>`;
 const learn = () => {
   const w = WHO[S.who] || WHO.stu, now = new Date(), W = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
   const week = [6, 5, 4, 3, 2, 1, 0].map(n => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n); return `<i class="${S.days.includes(dayKey(d)) ? 'y' : ''}">${W[d.getDay()]}</i>`; }).join('');
-  const plan = [...(S.who === 'stu' ? ['v-abc', 'v-sound', 'v-num'] : []), ...w.l], nx = plan.find(i => !S.done[i]), n = plan.filter(i => S.done[i]).length;
+  const plan = [...(S.who === 'stu' ? ['v-abc', 'v-sound', 'v-num'] : []), ...w.l], 
+    // আগে সব পাঠের জরুরি ধাপ, তারপর একে একে গভীরে
+    todo = [0, 1, 2, 3, 4, 5, 6].flatMap(s => plan.flatMap(i => lessonBy(i) ? [[i, s]] : s ? [] : [[i, 0]])), isDone = ([i, s]) => S.done[lessonBy(i) ? pk(lessonBy(i), s) : i], next1 = todo.find(x => !isDone(x)), nx = next1?.[0], n = todo.filter(isDone).length;
   const nxo = nx && (lessonBy(nx) || wordBy(nx)), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const lr = (id, i) => { const l = lessonBy(id); return row('l:' + id, bnNum(i + 1), l.name, l.p[0][1], S.done[id]); };
+  const lr = (id, i) => { const l = lessonBy(id); return row('l:' + id, bnNum(i + 1), l.name, `৫০টি বাক্য · ৭ ধাপের ${bnNum(partsDone(l))}টি শেষ`, partsDone(l) === l.steps.length); };
   const words = '<h2 class="t">একদম শুরু: অক্ষর ও শব্দ</h2>' + WORDS.map((v, i) => row('w:' + v.id, bnNum(i + 1), v.name, bnNum(v.w.length) + 'টি শব্দ', S.done[v.id])).join('');
   const msgs = MSGS.filter(m => m[0] === S.who).length;
   $('v-learn').innerHTML = `<div class="bar" style="margin-bottom:12px"><b>${w.n}-এর জন্য</b><button class="btn alt" data-go="who:" style="margin-left:auto;min-height:44px;padding:6px 16px">বদলান</button></div>
-  <div class="today"><h2>${nx ? 'আজ শিখুন: ' + nxo.name : 'আপনার সব পাঠ শেষ'}</h2><p>${bnNum(plan.length)}টির মধ্যে ${bnNum(n)}টি পাঠ শেষ</p><div class="week">${week}</div><button class="btn" data-go="${nx ? (lessonBy(nx) ? 'l:' : 'w:') + nx : 'r:'}">${nx ? 'পাঠ শুরু করুন' : 'আবার ঝালাই করুন'}</button></div>` +
-  (LESSONS.some(l => S.done[l.id]) ? row('r:', svg('<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/>', 22), 'আজকের ঝালাই', 'যেগুলো ভুল হয়েছিল সেগুলো আগে আসবে') : '') +
+  <div class="today"><h2>${nx ? 'আজ শিখুন: ' + nxo.name : 'আপনার সব পাঠ শেষ'}</h2><p>${nx && lessonBy(nx) ? `ধাপ ${bnNum(next1[1] + 1)}: ${lessonBy(nx).steps[next1[1]]}<br>` : ''}${bnNum(todo.length)} ধাপের মধ্যে ${bnNum(n)}টি শেষ</p><div class="week">${week}</div><button class="btn" data-go="${nx ? (lessonBy(nx) ? 'p:' + nx + ':' + next1[1] : 'w:' + nx) : 'r:'}">${nx ? 'পাঠ শুরু করুন' : 'আবার ঝালাই করুন'}</button></div>` +
+  (ALL.some(x => S.done[pk(x.l, x.s)]) ? row('r:', svg('<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/>', 22), 'আজকের ঝালাই', 'যেগুলো ভুল হয়েছিল সেগুলো আগে আসবে') : '') +
   (S.who === 'stu' ? words : '') +
   `<h2 class="t">আপনার পাঠ</h2>` + w.l.map(lr).join('') +
   `<h2 class="t">সামনাসামনি কথোপকথন</h2>` + [...TALKS].sort((a, b) => w.t.includes(b.id) - w.t.includes(a.id)).map(t => row('t:' + t.id, svg('<path d="M4 5h16v11H11l-4 4v-4H4z"/>', 22), t.name, 'অ্যাপ বলবে, আপনি উত্তর দেবেন', S.done[t.id])).join('') +
   `<h2 class="t">তৈরি মেসেজ</h2>` + row('m:', svg('<path d="M8 8h12v12H8zM4 16V4h12"/>', 22), 'কপি করে পাঠিয়ে দিন', msgs ? bnNum(msgs) + 'টি আপনার জন্য, বাকিগুলোও আছে' : 'কোনটা কখন পাঠাবেন, বাংলায় লেখা') +
   (S.who === 'stu' ? '' : words) +
   `<h2 class="t">আরও পাঠ</h2>` + LESSONS.filter(l => !w.l.includes(l.id)).map((l, i) => lr(l.id, i)).join('') +
-  (!inClaude && !standalone ? `<h2 class="t">ফোনে ইনস্টল করুন</h2><p class="note">Android: Chrome-এর মেনু থেকে "Add to Home screen"। iPhone: Safari-র Share বোতাম থেকে "Add to Home Screen"।</p>${installEv ? '<button class="btn" id="inst">ইনস্টল করুন</button>' : ''}` : '') + OWNER;
+  (!inClaude && !standalone ? `<h2 class="t">ফোনে ইনস্টল করুন</h2><p class="note">Android: Chrome-এর মেনু থেকে "Add to Home screen"। iPhone: Safari-র Share বোতাম থেকে "Add to Home Screen"।</p>${installEv ? '<button class="btn" id="inst">ইনস্টল করুন</button>' : ''}` : '');
   if ($('inst')) $('inst').onclick = () => { installEv.prompt(); installEv = null; };
 };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (!$('v-learn').hidden) learn(); });
-$('v-learn').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const [k, id] = b.dataset.go.split(':'); home = 'learn';
+$('v-learn').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const [k, id, s] = b.dataset.go.split(':'); home = 'learn'; ret = null;
   if (k === 't') talk(TALKS.find(t => t.id === id));
-  else if (k === 'l') lesson(lessonBy(id));
+  else if (k === 'l') lessonPage(lessonBy(id));
+  else if (k === 'p') lesson(lessonBy(id), +s);
   else if (k === 'w') wordPage(wordBy(id));
   else if (k === 'm') msgPage();
   else if (k === 'who') show('who');
-  else { const pool = ALL.filter(x => S.done[x.l.id]); start(shuffle(pool).sort((a, b) => (S.miss[b.id] || 0) - (S.miss[a.id] || 0)).slice(0, 10).map(quizFor), () => {}); } };
+  else { const pool = ALL.filter(x => S.done[pk(x.l, x.s)]); start(shuffle(pool).sort((a, b) => (S.miss[b.id] || 0) - (S.miss[a.id] || 0)).slice(0, 10).map(quizFor), () => {}); } };
 
-// ---------- অ্যাপের ওনার ----------
-const OWNER = `<div class="owner"><img src="icons/owner.jpg" alt="মোহাম্মদ রাশিদুল ইসলাম জীবন" width="84" height="84"><div><small>এই অ্যাপের ওনার</small><b>মোহাম্মদ রাশিদুল ইসলাম জীবন</b><small>Digi Core Agency</small></div></div>`;
 
 // ---------- আপনি কে ----------
 const who = () => { $('v-who').innerHTML = `<div class="today"><img src="icons/logo.svg" alt="" width="72" height="72" style="background:#fff;border-radius:20px;padding:8px"><h2 style="margin-top:14px">আপনি কে?</h2><p style="margin-bottom:0">যেটা বাছবেন, সেই অনুযায়ী পাঠ আগে আসবে। পরে বদলানো যাবে।</p></div>` +
-  Object.entries(WHO).map(([k, w]) => `<button class="opt pick" data-w="${k}" aria-pressed="${S.who === k}"><b>${w.n}</b><small>${w.d}</small></button>`).join('') + OWNER; };
+  Object.entries(WHO).map(([k, w]) => `<button class="opt pick" data-w="${k}" aria-pressed="${S.who === k}"><b>${w.n}</b><small>${w.d}</small></button>`).join(''); };
 $('v-who').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { S.who = b.dataset.w; save(); show('learn'); } };
 
 // ---------- শব্দ ও মেসেজের পাতা ----------
@@ -336,10 +348,14 @@ const ask = async text => {
 };
 
 const quizFor = (x, i) => { const t = ['pick', 'hear', 'order'][i % 3]; return {t: t === 'order' && x.p[1].split(' ').length > 8 ? 'pick' : t, x}; };
-const lesson = l => { const xs = ALL.filter(x => x.l === l); start([...xs.map(x => ({t: 'card', x})), ...shuffle(xs).map(quizFor)], () => S.done[l.id] = 1); };
+const lessonPage = l => { show('run');
+  const nx = l.steps.findIndex((n, s) => !S.done[pk(l, s)]);
+  steps = null; frame(`<div><h2 class="big">${l.name}</h2><p class="note" style="margin:6px 0 0">৫০টি বাক্য, ৭টি ছোট ধাপে। ক্রম ধরে শিখলে পুরো কথোপকথন চালাতে পারবেন।</p></div><div>` + l.steps.map((n, s) => row('p:' + s, bnNum(s + 1), n, part(l, s)[0].p[1], S.done[pk(l, s)])).join('') + '</div>', `<button class="btn wide" data-go="p:${nx < 0 ? 0 : nx}">${nx < 0 ? 'আবার শুরু করুন' : 'ধাপ ' + bnNum(nx + 1) + ' শুরু করুন'}</button>`);
+  $('v-run').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { ret = () => lessonPage(l); lesson(l, +b.dataset.go.slice(2)); } }; };
+const lesson = (l, s) => { const xs = part(l, s); start([...xs.map(x => ({t: 'card', x})), ...shuffle(xs).map(quizFor)], () => S.done[pk(l, s)] = 1); };
 let steps, pos, onDone, wrong, firstWrong, total;
 const start = (q, fin) => { steps = q; pos = 0; onDone = fin; wrong = firstWrong = 0; total = q.filter(x => x.t !== 'card').length; show('run'); step(); };
-const frame = (body, foot) => { $('v-run').innerHTML = `<div class="bar" style="flex-wrap:nowrap"><button id="quit" class="btn alt">বন্ধ</button><div class="prog"><i style="width:${steps ? pos / steps.length * 100 : 0}%"></i></div></div>${body}<div class="foot">${foot}</div>`; $('quit').onclick = () => show(home); $('v-run').onclick = null; $('main').scrollTop = 0; };
+const frame = (body, foot) => { $('v-run').innerHTML = `<div class="bar" style="flex-wrap:nowrap"><button id="quit" class="btn alt">বন্ধ</button><div class="prog"><i style="width:${steps ? pos / steps.length * 100 : 0}%"></i></div></div>${body}<div class="foot">${foot}</div>`; $('quit').onclick = () => goHome(); $('v-run').onclick = null; $('main').scrollTop = 0; };
 const next = () => { stopAll(); pos++; step(); };
 const NEXT = '<button class="btn wide" id="next">পরেরটা</button>';
 
@@ -366,7 +382,7 @@ const step = () => {
   const q = steps[pos];
   if (!q) {
     const pc = total ? Math.round((total - firstWrong) / total * 100) : 100; onDone(pc); markDay();
-    frame(`<h2 class="big" style="font-size:36px">${pc >= 60 ? 'শেষ করেছেন!' : 'আরেকটু চেষ্টা লাগবে'}</h2><p style="font-size:20px">${bnNum(total)}টির মধ্যে ${bnNum(total - firstWrong)}টি প্রথমবারেই ঠিক হয়েছে।</p><p>${pc >= 60 ? 'প্রতিদিন অল্প করে বললেই মুখের জড়তা কাটে।' : 'আরেকবার পড়ে নিয়ে আবার দিন।'}</p>`, '<button class="btn wide" id="next">তালিকায় ফিরুন</button>'); $('next').onclick = () => show(home); return;
+    frame(`<h2 class="big" style="font-size:36px">${pc >= 60 ? 'শেষ করেছেন!' : 'আরেকটু চেষ্টা লাগবে'}</h2><p style="font-size:20px">${bnNum(total)}টির মধ্যে ${bnNum(total - firstWrong)}টি প্রথমবারেই ঠিক হয়েছে।</p><p>${pc >= 60 ? 'প্রতিদিন অল্প করে বললেই মুখের জড়তা কাটে।' : 'আরেকবার পড়ে নিয়ে আবার দিন।'}</p>`, '<button class="btn wide" id="next">তালিকায় ফিরুন</button>'); $('next').onclick = () => goHome(); return;
   }
   if (q.t === 'mcq') {
     const opts = shuffle(q.opts);
@@ -403,7 +419,7 @@ const talk = t => {
   steps = t.l; pos = 0; show('run');
   const go = () => {
     const past = t.l.slice(0, pos).map(([w, en, bn]) => `<div class="line ${w ? 'you' : ''}"><span lang="en">${en}</span><small>${bn}</small></div>`).join(''), c = t.l[pos];
-    if (!c) { S.done[t.id] = 1; markDay(); frame(past, '<h2>কথোপকথন শেষ, ভালো করেছেন!</h2><button class="btn alt" id="re">আবার করুন</button><button class="btn" id="next">তালিকায় ফিরুন</button>'); $('re').onclick = () => { pos = 0; go(); }; $('next').onclick = () => show(home); $('next').scrollIntoView(); return; }
+    if (!c) { S.done[t.id] = 1; markDay(); frame(past, '<h2>কথোপকথন শেষ, ভালো করেছেন!</h2><button class="btn alt" id="re">আবার করুন</button><button class="btn" id="next">তালিকায় ফিরুন</button>'); $('re').onclick = () => { pos = 0; go(); }; $('next').onclick = () => goHome(); $('next').scrollIntoView(); return; }
     if (!c[0]) { frame(past + `<div class="line"><span lang="en">${c[1]}</span><small>${c[2]}</small></div>`, '<button class="btn alt" id="p1">আবার শুনুন</button><button class="btn wide" id="next">আমার উত্তর</button>'); $('p1').onclick = () => speak(c[1], 'en-US', .85); speak(c[1], 'en-US', .9); }
     else { frame(past + `<div class="line you"><small>আপনি বলবেন</small>${c[2]}<div id="ans" lang="en" hidden><b>${c[1]}</b></div></div><div class="res" id="res" aria-live="polite"></div>`, '<button class="btn alt" id="p1">ইংরেজি দেখুন ও শুনুন</button>' + sayBtn + NEXT); $('p1').onclick = () => { $('ans').hidden = false; speak(c[1], 'en-US', .85); }; bindSay(c[1]); }
     $('next').onclick = () => { stopAll(); pos++; go(); }; $('next').scrollIntoView({block: 'end'});
@@ -412,16 +428,17 @@ const talk = t => {
 };
 
 // ---------- পাতা বদল ----------
-const TABS = [['talk', 'অনুবাদ', I.talk], ['learn', 'শিখুন', I.learn], ['gram', 'গ্রামার', I.gram], ['ai', 'AI শিক্ষক', I.ai], ['book', 'বাক্য', I.book]];
+const TABS = [['talk', 'অনুবাদ', I.talk], ['learn', 'শিখুন', I.learn], ['gram', 'গ্রামার', I.gram], ['ai', 'AI শিক্ষক', I.ai], ['book', 'বাক্য', I.book], ['owner', 'ওনার', I.owner]];
 const show = v => {
-  stopAll(); folder = null; if (v === 'run' || v === 'who' && S.who) guard();
-  for (const k of ['talk', 'learn', 'gram', 'ai', 'book', 'run', 'who']) $('v-' + k).hidden = k !== v;
+  stopAll(); folder = null; if (v !== 'run') ret = null; if (v === 'run' || v === 'who' && S.who) guard();
+  for (const k of ['talk', 'learn', 'gram', 'ai', 'book', 'owner', 'run', 'who']) $('v-' + k).hidden = k !== v;
   $('nav').innerHTML = TABS.map(([k, n, i]) => `<button data-v="${k}" ${k === v || v === 'run' && k === home || v === 'who' && k === 'learn' ? 'aria-current="page"' : ''}>${i}${n}</button>`).join('');
   if (v === 'learn') learn(); if (v === 'gram') gram(); if (v === 'ai') tutor(); if (v === 'who') who(); if (v === 'book') book(); $('main').scrollTop = 0;
 };
 $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); };
 const net = () => $('net').textContent = navigator.onLine ? 'অনলাইন' : 'অফলাইন';
 addEventListener('online', net); addEventListener('offline', net); net();
+$('me').onclick = () => show('owner');
 show(S.who ? 'talk' : 'who');
 if (!inClaude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // নতুন ভার্সন এলে নিজে থেকে দেখায়, তবে পাঠের মাঝখানে নয়
