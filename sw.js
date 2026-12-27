@@ -1,5 +1,5 @@
 // ফাইল বদলালে V-এর সংখ্যা বাড়াবেন, তাহলে সবাই নতুন ভার্সন পাবে
-const V = 'em-4';
+const V = 'em-5';
 const FILES = [
  './','index.html','data.js','extra.js','grammar.js','app.js','manifest.webmanifest','icons/logo.svg','icons/icon-192.png','icons/owner.jpg','icons/icon-512.png','fonts/fonts.css',
  'fonts/AnekBangla-800-bengali.woff2',

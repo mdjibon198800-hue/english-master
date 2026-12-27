@@ -159,19 +159,48 @@ $('dir').onclick = () => { mine = !mine; setLang(); $('q').focus(); };
 $('form').onsubmit = e => { e.preventDefault(); run($('q').value, mine); $('q').value = ''; $('q').blur(); };
 setLang(); intro();
 
+// ---------- ফোনের ব্যাক বোতাম: ভেতরের পাতা থেকে এক ধাপ পেছনে নেয় ----------
+let guarded = false;
+const guard = () => { if (inClaude || guarded) return; try { history.pushState({in: 1}, ''); guarded = true; } catch {} };
+addEventListener('popstate', () => {
+  guarded = false;
+  if (!$('v-run').hidden) show(home);
+  else if (!$('v-book').hidden && folder) closeFolder();
+  else if (!$('v-who').hidden && S.who) show('learn');
+  else history.back();
+});
+
 // ---------- বাক্যের বই ----------
-let bl = LANGS[S.lang].i ? S.lang : 'en';
+let bl = LANGS[S.lang].i ? S.lang : 'en', folder = null, bookTop = 0;
+const fgroups = () => { const k = g => g === FOLDERS[0] ? -1 : g[1] === S.who ? 0 : g[1] === 'all' ? 1 : 2; return [...FOLDERS].sort((a, b) => k(a) - k(b)); };
+const ftile = (id, f) => { const l = LESSONS.find(l => l.id === id); return `<button class="fold" data-f="${id}"><i>${svg(f[1], 30)}</i><b>${l.name}</b><small>${f[0]}</small><em>${bnNum(l.p.length)}টি বাক্য</em></button>`; };
+const prow = (x, k) => { const i = LANGS[k].i; return `<button class="row" data-id="${x.id}" data-k="${k}"><span>${x.p[0]}<b style="display:block;font-size:19px;color:var(--blue)" dir="auto" lang="${k}">${x.p[i]}</b>${k === 'ar' ? '' : `<small>${x.p[i + 1]}</small>`}</span><i class="play">${I.vol}</i></button>`; };
 const book = () => {
-  $('blang').innerHTML = ['en', 'zh', 'ar'].map(k => `<button data-l="${k}" aria-pressed="${k === bl}">${LANGS[k].n}</button>`).join('');
-  const f = clean($('find').value), i = LANGS[bl].i;
-  const mineL = S.who ? WHO[S.who].l : [];
-  const html = [...LESSONS].sort((a, b) => mineL.includes(b.id) - mineL.includes(a.id)).map(l => { const r = ALL.filter(x => x.l === l && x.p[i] && (!f || clean(l.name + ' ' + x.p[0] + ' ' + x.p[1]).includes(f)));
-    return r.length ? `<h2 class="t">${l.name}</h2>` + r.map(x => `<button class="row" data-id="${x.id}"><span>${x.p[0]}<b style="display:block;font-size:19px;color:var(--blue)" dir="auto" lang="${bl}">${x.p[i]}</b>${bl === 'ar' ? '' : `<small>${x.p[i + 1]}</small>`}</span><i class="play">${I.vol}</i></button>`).join('') : ''; }).join('');
-  $('list').innerHTML = html || '<p>এই শব্দে কোনো বাক্য নেই। অন্য শব্দ দিয়ে খুঁজুন।</p>';
+  const f = clean($('find').value), l = folder && LESSONS.find(l => l.id === folder);
+  $('bfind').hidden = !!l; $('bhead').hidden = !l;
+  // সব ফোল্ডারে চাইনিজ ও আরবি নেই, যেগুলো আছে শুধু সেগুলো দেখায়
+  const have = ['en', 'zh', 'ar'].filter(k => !l || l.p[0][LANGS[k].i]), k = have.includes(bl) ? bl : 'en';
+  $('blang').hidden = !l && !f || have.length < 2;
+  $('blang').innerHTML = have.map(j => `<button data-l="${j}" aria-pressed="${j === k}">${LANGS[j].n}</button>`).join('');
+  if (l) {
+    const all = fgroups().flatMap(g => Object.keys(g[2])), nx = all[(all.indexOf(folder) + 1) % all.length], info = FOLDERS.find(g => g[2][folder])[2][folder];
+    $('bhead').innerHTML = `<button class="btn alt back" data-back>${svg('<path d="M15 5l-7 7 7 7"/>', 22)} সব ফোল্ডার</button><div class="fhead"><i>${svg(info[1], 34)}</i><div><h2 class="big">${l.name}</h2><p>${info[0]}</p></div></div>`;
+    $('list').innerHTML = '<p class="note" style="margin:8px 0 0">বাক্যে চাপ দিলে শুনতে পাবেন।</p>' + ALL.filter(x => x.l === l).map(x => prow(x, k)).join('') +
+      `<div class="bfoot"><button class="btn wide" data-f="${nx}">পরের ফোল্ডার: ${LESSONS.find(l => l.id === nx).name}</button><button class="btn alt wide" data-back>সব ফোল্ডারে ফিরুন</button></div>`;
+    return;
+  }
+  if (f) {
+    const html = LESSONS.map(l => { const r = ALL.filter(x => x.l === l && x.p[LANGS[k].i] && clean(l.name + ' ' + x.p[0] + ' ' + x.p[1]).includes(f)); return r.length ? `<h2 class="t">${l.name}</h2>` + r.map(x => prow(x, k)).join('') : ''; }).join('');
+    $('list').innerHTML = html || '<p>এই শব্দে কোনো বাক্য নেই। অন্য শব্দ দিয়ে খুঁজুন।</p>'; return;
+  }
+  $('list').innerHTML = fgroups().map(g => `<h2 class="t">${g[0]}</h2><div class="folds">${Object.entries(g[2]).map(([id, v]) => ftile(id, v)).join('')}</div>`).join('');
 };
+const openFolder = id => { stopAll(); if (!folder) bookTop = $('main').scrollTop; folder = id; guard(); book(); $('main').scrollTop = 0; };
+const closeFolder = () => { stopAll(); folder = null; book(); $('main').scrollTop = bookTop; };
+$('v-book').onclick = e => { if (e.target.closest('[data-back]')) closeFolder(); else { const b = e.target.closest('[data-f]'); if (b) openFolder(b.dataset.f); } };
 $('blang').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { bl = b.dataset.l; book(); } };
 $('find').oninput = book;
-$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) speak(ALL.find(x => x.id === b.dataset.id).p[LANGS[bl].i], LANGS[bl].bcp, .85); };
+$('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { const k = b.dataset.k; speak(ALL.find(x => x.id === b.dataset.id).p[LANGS[k].i], LANGS[k].bcp, .85); } };
 
 // ---------- প্র্যাকটিস ----------
 let installEv = null, home = 'learn';
@@ -385,7 +414,7 @@ const talk = t => {
 // ---------- পাতা বদল ----------
 const TABS = [['talk', 'অনুবাদ', I.talk], ['learn', 'শিখুন', I.learn], ['gram', 'গ্রামার', I.gram], ['ai', 'AI শিক্ষক', I.ai], ['book', 'বাক্য', I.book]];
 const show = v => {
-  stopAll();
+  stopAll(); folder = null; if (v === 'run' || v === 'who' && S.who) guard();
   for (const k of ['talk', 'learn', 'gram', 'ai', 'book', 'run', 'who']) $('v-' + k).hidden = k !== v;
   $('nav').innerHTML = TABS.map(([k, n, i]) => `<button data-v="${k}" ${k === v || v === 'run' && k === home || v === 'who' && k === 'learn' ? 'aria-current="page"' : ''}>${i}${n}</button>`).join('');
   if (v === 'learn') learn(); if (v === 'gram') gram(); if (v === 'ai') tutor(); if (v === 'who') who(); if (v === 'book') book(); $('main').scrollTop = 0;
@@ -397,7 +426,7 @@ show(S.who ? 'talk' : 'who');
 if (!inClaude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // নতুন ভার্সন এলে নিজে থেকে দেখায়, তবে পাঠের মাঝখানে নয়
   let had = !!navigator.serviceWorker.controller, fresh = false;
-  const swap = () => { if (fresh && $('v-run').hidden && !rec && (performance.now() < 15000 || document.hidden)) location.reload(); };
+  const swap = () => { if (fresh && $('v-run').hidden && !folder && !rec && (performance.now() < 15000 || document.hidden)) location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; had = true; swap(); });
   navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) swap(); else r.update().catch(() => {}); })).catch(() => {});
 }

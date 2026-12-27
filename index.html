@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8">
 <title>English Master</title>
-<meta name="claude:search" content="A Bengali-language app for speaking English abroad. It translates voice or typed text between Bangla and English, Chinese, Arabic and other languages, teaches spoken English by profile (worker abroad, student, freelancer, business owner), explains full English grammar in Bangla with quizzes, and has an AI voice teacher that corrects mistakes. Blue and violet, five tabs. Also: translator, language learning app, phrasebook.">
+<meta name="claude:search" content="A Bengali-language app for speaking English abroad. It translates voice or typed text between Bangla and English, Chinese, Arabic and other languages, teaches spoken English by profile (worker abroad, student, freelancer, business owner), explains full English grammar in Bangla with quizzes, and has an AI voice teacher that corrects mistakes and a phrasebook sorted into topic folders. Blue and violet, five tabs. Also: translator, language learning app, phrasebook.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141F86"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="English Master">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/logo.svg"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="fonts/fonts.css">
@@ -74,6 +74,14 @@ nav button{white-space:nowrap;display:grid;justify-items:center;gap:2px;padding:
 .again{display:flex;align-items:center;gap:6px;color:var(--blue);font-size:15px;padding:0}.again svg{width:20px}
 .fix{align-self:flex-end;max-width:88%;border:1.5px solid var(--line);border-radius:18px;padding:10px 14px}.fix small{display:block;color:var(--dim);font-size:15px}.fix [lang=en]{font-weight:600;color:var(--blue)}
 .mic.soft{background:var(--soft);color:var(--blue)}.mic.soft.on{background:#8B1CF5;color:#fff}#aform{border:0;flex-wrap:nowrap}#v-ai .mic{padding:0 10px;font-size:17px}
+.folds{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:22px 12px;margin-top:20px}
+.fold{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--soft);border-radius:4px 18px 18px 18px;padding:14px;min-height:172px}
+.fold::before{content:"";position:absolute;left:0;top:-10px;width:46%;height:11px;background:var(--soft);border-radius:10px 12px 0 0}
+.fold i,.fhead i{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#12B0FF,#2247FB 55%,#8B1CF5);flex:none}
+.fold b{font-size:18px;line-height:1.3;margin-top:10px}.fold small{color:var(--dim);font-size:14px;line-height:1.35;margin:3px 0 8px}.fold em{font-style:normal;font-size:14px;font-weight:600;color:var(--blue);margin-top:auto}
+.fold:active{transform:scale(.98)}.back{display:inline-flex;align-items:center;gap:6px;padding:8px 18px 8px 12px}
+.fhead{display:flex;align-items:center;gap:14px;margin-top:16px}.fhead i{width:60px;height:60px}.fhead h2{font-size:26px}.fhead p{margin:2px 0 0;color:var(--dim)}
+.bfoot{display:grid;gap:10px;margin:22px 0 8px}
 .owner{display:flex;align-items:center;gap:16px;margin-top:24px;padding:16px;border-radius:20px;background:var(--soft)}.owner img{border-radius:50%;flex:none;border:3px solid #2247FB}.owner b{display:block;font-size:20px;line-height:1.35}.owner small{display:block;color:var(--dim);font-size:15px}
 header .me-pic{border-radius:50%;border:2px solid #5CD6FF;flex:none}
 .note{color:var(--dim);font-size:15px}
@@ -87,7 +95,7 @@ header .me-pic{border-radius:50%;border:2px solid #5CD6FF;flex:none}
  <form class="type" id="form"><button type="button" id="dir" aria-label="অনুবাদের দিক বদলান"></button><input type="text" id="q" autocomplete="off" aria-label="অনুবাদের জন্য লিখুন"><button class="btn">অনুবাদ</button></form>
 </section>
 <section id="v-learn" hidden></section>
-<section id="v-book" hidden><input type="search" id="find" placeholder="বাক্য খুঁজুন, যেমন: পাসপোর্ট" aria-label="বাক্য খুঁজুন"><div class="chips" id="blang"></div><div id="list"></div></section>
+<section id="v-book" hidden><div id="bfind"><h2 class="big" style="font-size:27px">কোন সময়ের কথা লাগবে?</h2><p class="note" style="margin:4px 0 12px">ফোল্ডারে চাপ দিন, ভেতরে বাক্যগুলো পাবেন।</p><input type="search" id="find" placeholder="বাক্য খুঁজুন, যেমন: পাসপোর্ট" aria-label="বাক্য খুঁজুন"></div><div id="bhead" hidden></div><div class="chips" id="blang"></div><div id="list"></div></section>
 <section id="v-gram" hidden></section>
 <section id="v-ai" hidden></section>
 <section id="v-who" hidden></section>
