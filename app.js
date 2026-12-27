@@ -194,7 +194,7 @@ const learn = () => {
   `<h2 class="t">তৈরি মেসেজ</h2>` + row('m:', svg('<path d="M8 8h12v12H8zM4 16V4h12"/>', 22), 'কপি করে পাঠিয়ে দিন', msgs ? bnNum(msgs) + 'টি আপনার জন্য, বাকিগুলোও আছে' : 'কোনটা কখন পাঠাবেন, বাংলায় লেখা') +
   (S.who === 'stu' ? '' : words) +
   `<h2 class="t">আরও পাঠ</h2>` + LESSONS.filter(l => !w.l.includes(l.id)).map((l, i) => lr(l.id, i)).join('') +
-  (!inClaude && !standalone ? `<h2 class="t">ফোনে ইনস্টল করুন</h2><p class="note">Android: Chrome-এর মেনু থেকে "Add to Home screen"। iPhone: Safari-র Share বোতাম থেকে "Add to Home Screen"।</p>${installEv ? '<button class="btn" id="inst">ইনস্টল করুন</button>' : ''}` : '');
+  (!inClaude && !standalone ? `<h2 class="t">ফোনে ইনস্টল করুন</h2><p class="note">Android: Chrome-এর মেনু থেকে "Add to Home screen"। iPhone: Safari-র Share বোতাম থেকে "Add to Home Screen"।</p>${installEv ? '<button class="btn" id="inst">ইনস্টল করুন</button>' : ''}` : '') + OWNER;
   if ($('inst')) $('inst').onclick = () => { installEv.prompt(); installEv = null; };
 };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (!$('v-learn').hidden) learn(); });
@@ -206,9 +206,12 @@ $('v-learn').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) r
   else if (k === 'who') show('who');
   else { const pool = ALL.filter(x => S.done[x.l.id]); start(shuffle(pool).sort((a, b) => (S.miss[b.id] || 0) - (S.miss[a.id] || 0)).slice(0, 10).map(quizFor), () => {}); } };
 
+// ---------- অ্যাপের ওনার ----------
+const OWNER = `<div class="owner"><img src="icons/owner.jpg" alt="মোহাম্মদ রাশিদুল ইসলাম জীবন" width="84" height="84"><div><small>এই অ্যাপের ওনার</small><b>মোহাম্মদ রাশিদুল ইসলাম জীবন</b><small>Digi Core Agency</small></div></div>`;
+
 // ---------- আপনি কে ----------
 const who = () => { $('v-who').innerHTML = `<div class="today"><img src="icons/logo.svg" alt="" width="72" height="72" style="background:#fff;border-radius:20px;padding:8px"><h2 style="margin-top:14px">আপনি কে?</h2><p style="margin-bottom:0">যেটা বাছবেন, সেই অনুযায়ী পাঠ আগে আসবে। পরে বদলানো যাবে।</p></div>` +
-  Object.entries(WHO).map(([k, w]) => `<button class="opt pick" data-w="${k}" aria-pressed="${S.who === k}"><b>${w.n}</b><small>${w.d}</small></button>`).join(''); };
+  Object.entries(WHO).map(([k, w]) => `<button class="opt pick" data-w="${k}" aria-pressed="${S.who === k}"><b>${w.n}</b><small>${w.d}</small></button>`).join('') + OWNER; };
 $('v-who').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { S.who = b.dataset.w; save(); show('learn'); } };
 
 // ---------- শব্দ ও মেসেজের পাতা ----------
