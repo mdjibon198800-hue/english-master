@@ -1,5 +1,5 @@
 // ফাইল বদলালে V-এর সংখ্যা বাড়াবেন, তাহলে সবাই নতুন ভার্সন পাবে
-const V = 'em-3';
+const V = 'em-4';
 const FILES = [
  './','index.html','data.js','extra.js','grammar.js','app.js','manifest.webmanifest','icons/logo.svg','icons/icon-192.png','icons/owner.jpg','icons/icon-512.png','fonts/fonts.css',
  'fonts/AnekBangla-800-bengali.woff2',
@@ -9,7 +9,7 @@ const FILES = [
  'fonts/HindSiliguri-600-bengali.woff2',
  'fonts/HindSiliguri-600-latin.woff2',
 ];
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('em-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;

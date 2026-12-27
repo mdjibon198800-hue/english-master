@@ -394,5 +394,11 @@ $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (b) show(b.
 const net = () => $('net').textContent = navigator.onLine ? 'অনলাইন' : 'অফলাইন';
 addEventListener('online', net); addEventListener('offline', net); net();
 show(S.who ? 'talk' : 'who');
-if (!inClaude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!inClaude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // নতুন ভার্সন এলে নিজে থেকে দেখায়, তবে পাঠের মাঝখানে নয়
+  let had = !!navigator.serviceWorker.controller, fresh = false;
+  const swap = () => { if (fresh && $('v-run').hidden && !rec && (performance.now() < 15000 || document.hidden)) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; had = true; swap(); });
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) swap(); else r.update().catch(() => {}); })).catch(() => {});
+}
 }
