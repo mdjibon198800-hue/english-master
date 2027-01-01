@@ -1,7 +1,7 @@
 // ফাইল বদলালে V-এর সংখ্যা বাড়াবেন, তাহলে সবাই নতুন ভার্সন পাবে
-const V = 'em-7';
+const V = 'em-8';
 const FILES = [
- './','index.html','data.js','extra.js','more1.js','more2.js','more3.js','pron.js','voice/worker.js','course1.js','course2.js','course3.js','jobs.js','biz.js','fix.js','app.js','manifest.webmanifest','icons/logo.svg','icons/icon-192.png','icons/owner.jpg','icons/icon-512.png','fonts/fonts.css',
+ './','index.html','data.js','extra.js','more1.js','more2.js','more3.js','pron.js','voice/worker.js','course1.js','course2.js','course3.js','jobs.js','biz.js','fix.js','stage1.js','stage2.js','stageui.js','app.js','manifest.webmanifest','icons/logo.svg','icons/icon-192.png','icons/owner.jpg','icons/icon-512.png','fonts/fonts.css',
  'fonts/AnekBangla-800-bengali.woff2',
  'fonts/AnekBangla-800-latin.woff2',
  'fonts/HindSiliguri-400-bengali.woff2',

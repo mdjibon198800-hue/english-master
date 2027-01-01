@@ -138,7 +138,8 @@ const listen = (bcp, btn, onText, onFail) => {
   r.onend = () => { if (rec === r) rec = null; btn.classList.remove('on'); if (final) onText(final, true); };
   try { r.start(); } catch { rec = null; btn.classList.remove('on'); }
 };
-const stopAll = () => { if (rec) { rec.onresult = rec.onend = rec.onerror = null; rec.abort(); rec = null; } document.querySelectorAll('.mic.on').forEach(b => b.classList.remove('on')); hush(); };
+const onStop = [];
+const stopAll = () => { onStop.forEach(f => f()); if (rec) { rec.onresult = rec.onend = rec.onerror = null; rec.abort(); rec = null; } document.querySelectorAll('.mic.on').forEach(b => b.classList.remove('on')); hush(); };
 
 const clean = s => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 const grams = s => { s = ' ' + clean(s) + ' '; const m = new Set(); for (let i = 0; i < s.length - 1; i++) m.add(s.slice(i, i + 2)); return m; };
@@ -210,10 +211,9 @@ setLang(); intro();
 const words = s => clean(s).replace(/\bim\b/g, 'i am').replace(/\bits\b/g, 'it is').replace(/\bcant\b/g, 'cannot').replace(/\bdont\b/g, 'do not').replace(/\bill\b/g, 'i will').split(' ');
 const check = (target, said) => { const have = words(said); let ok = 0; const raw = target.split(' '); const html = raw.map(w => { const c = words(w); const hit = c.every(k => have.includes(k)); if (hit) { ok++; c.forEach(k => have.splice(have.indexOf(k), 1)); } return `<span class="${hit ? 'g' : 'b'}">${esc(w)}</span>`; }).join(' '); return {html, pc: Math.round(ok / raw.length * 100)}; };
 const sayBtn = '<button class="mic wide" id="say">' + I.mic + '<span>এবার আপনি বলুন</span></button><button class="btn alt" id="own">নিজের কণ্ঠ রেকর্ড করে শুনুন</button>';
-const bindSay = target => {
-  $('say').onclick = () => listen('en-US', $('say'), (t, f) => { if (!$('res')) return; if (!f) { $('res').textContent = t; return; } const c = check(target, t); $('res').innerHTML = `${c.html}<br>${c.pc >= 80 ? 'দারুণ বলেছেন!' : 'দাগ দেওয়া শব্দগুলো আবার শুনে বলুন।'} মিল ${bnNum(c.pc)}%`; });
-  $('own').onclick = async () => {
-    const b = $('own');
+const bindOwn = b0 => {
+  b0.onclick = async () => {
+    const b = b0;
     if (b.r) { b.r.stop(); return; }
     try {
       stopAll();
@@ -224,6 +224,10 @@ const bindSay = target => {
       const tm = setTimeout(() => r.state === 'recording' && r.stop(), 8000); r.start();
     } catch { b.r = null; toast('মাইক চালু করা গেল না। শুনে শুনে জোরে বলুন, তাতেও প্র্যাকটিস হবে।'); }
   };
+};
+const bindSay = target => {
+  $('say').onclick = () => listen('en-US', $('say'), (t, f) => { if (!$('res')) return; if (!f) { $('res').textContent = t; return; } const c = check(target, t); $('res').innerHTML = `${c.html}<br>${c.pc >= 80 ? 'দারুণ বলেছেন!' : 'দাগ দেওয়া শব্দগুলো আবার শুনে বলুন।'} মিল ${bnNum(c.pc)}%`; });
+  bindOwn($('own'));
 };
 // ---------- পাতার পথ: ভেতরে ঢোকা ও এক ধাপ পেছনে আসা, ফোনের ব্যাক বোতামসহ ----------
 let guarded = false, home = 'talk', stack = [];
@@ -322,8 +326,9 @@ const examPage = n => {
 };
 
 // ---------- সার্টিফিকেট ----------
-const certId = () => { let h = 7; for (const c of S.c.name + S.c.date) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'EM-' + S.c.date.replaceAll('-', '') + '-' + h.toString(36).toUpperCase().slice(0, 5); };
-const drawCert = async cv => {
+const engCert = () => ({name: S.c.name, date: S.c.date, lines: ['for completing the 3-Month Spoken English Course,', `all 9 stage exams and the final exam with a score of ${S.c.fin}%.`]});
+const certId = o => { let h = 7; for (const c of o.name + o.date) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'EM-' + o.date.replaceAll('-', '') + '-' + h.toString(36).toUpperCase().slice(0, 5); };
+const drawCert = async (cv, o) => {
   const W = cv.width = 1600, H = cv.height = 1130, g = cv.getContext('2d'), F = (w, s, f) => { g.font = `${w} ${s}px "${f}", sans-serif`; };
   await Promise.all(['800 60px "Anek Bangla"', '400 30px "Hind Siliguri"', '600 30px "Hind Siliguri"'].map(f => document.fonts.load(f, 'Aa'))).catch(() => {});
   const lg = (a, b, c, d, s) => { const x = g.createLinearGradient(a, b, c, d); s.forEach((v, i) => x.addColorStop(i / (s.length - 1), v)); return x; };
@@ -336,20 +341,21 @@ const drawCert = async cv => {
   g.textAlign = 'left'; g.fillStyle = '#fff'; F(800, 60, 'Anek Bangla'); g.fillText('English Master', 224, 130); g.fillStyle = '#5CD6FF'; F(400, 30, 'Hind Siliguri'); g.fillText('by Digi Core Agency', 226, 172);
   g.textAlign = 'center'; g.fillStyle = '#0D1550'; F(800, 74, 'Anek Bangla'); g.fillText('Certificate of Completion', W / 2, 440);
   F(400, 32, 'Hind Siliguri'); g.fillStyle = '#4b548a'; g.fillText('This certificate is presented to', W / 2, 510);
-  let z = 88; do F(800, z, 'Anek Bangla'); while (g.measureText(S.c.name).width > 1300 && (z -= 4) > 40); g.fillStyle = lg(450, 0, 1150, 0, ['#2247FB', '#8B1CF5']); g.fillText(S.c.name, W / 2, 625);
+  let z = 88; do F(800, z, 'Anek Bangla'); while (g.measureText(o.name).width > 1300 && (z -= 4) > 40); g.fillStyle = lg(450, 0, 1150, 0, ['#2247FB', '#8B1CF5']); g.fillText(o.name, W / 2, 625);
   g.fillStyle = '#d3dafb'; g.fillRect(400, 655, 800, 3);
-  g.fillStyle = '#0D1550'; F(400, 33, 'Hind Siliguri'); g.fillText('for completing the 3-Month Spoken English Course,', W / 2, 720); g.fillText(`all 9 stage exams and the final exam with a score of ${S.c.fin}%.`, W / 2, 766);
+  g.fillStyle = '#0D1550'; F(400, 33, 'Hind Siliguri'); o.lines.forEach((t, i) => g.fillText(t, W / 2, 720 + i * 46));
   const sig = (x, a, b) => { g.fillStyle = '#0D1550'; F(600, 32, 'Hind Siliguri'); g.fillText(a, x, 930); g.fillStyle = '#d3dafb'; g.fillRect(x - 230, 948, 460, 2); g.fillStyle = '#4b548a'; F(400, 27, 'Hind Siliguri'); g.fillText(b, x, 988); };
-  sig(400, new Date(S.c.date).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}), 'Date'); sig(1200, 'Mohammad Rashedul Islam Jibon', 'Owner, English Master');
-  F(400, 23, 'Hind Siliguri'); g.fillText(certId(), W / 2, 1060);
+  sig(400, new Date(o.date).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}), 'Date'); sig(1200, 'Mohammad Rashedul Islam Jibon', 'Owner, English Master');
+  F(400, 23, 'Hind Siliguri'); g.fillText(certId(o), W / 2, 1060);
 };
-const certPage = () => {
-  page('সার্টিফিকেট', `<canvas id="cv" class="cert" role="img" aria-label="${esc(S.c.name)}-এর কোর্স সম্পন্ন করার সার্টিফিকেট"></canvas><p class="note">এটা English Master কোর্স শেষ করার সার্টিফিকেট। IELTS বা সরকারি সনদ নয়।</p>`, '<button class="btn wide" id="dl">ছবি হিসেবে নামান</button><button class="btn alt wide" id="sh">শেয়ার করুন</button><button class="btn alt wide" id="again">ফাইনাল আবার দিন</button>');
-  const cv = $('cv'); drawCert(cv);
+const certPage = () => certView({...engCert(), file: 'English-Master-Certificate.png', note: 'এটা English Master কোর্স শেষ করার সার্টিফিকেট। IELTS বা সরকারি সনদ নয়।'}, () => enter(() => examPage(0)));
+const certView = (o, again) => {
+  page('সার্টিফিকেট', `<canvas id="cv" class="cert" role="img" aria-label="${esc(o.name)}-এর কোর্স সম্পন্ন করার সার্টিফিকেট"></canvas><p class="note">${o.note}</p>`, '<button class="btn wide" id="dl">ছবি হিসেবে নামান</button><button class="btn alt wide" id="sh">শেয়ার করুন</button>' + (again ? '<button class="btn alt wide" id="again">ফাইনাল আবার দিন</button>' : ''));
+  const cv = $('cv'); drawCert(cv, o);
   const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
-  $('dl').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = 'English-Master-Certificate.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-  $('sh').onclick = async () => { try { await navigator.share({files: [new File([await blob()], 'English-Master-Certificate.png', {type: 'image/png'})]}); } catch (e) { if (e?.name !== 'AbortError') toast('এখান থেকে শেয়ার করা গেল না। আগে ছবিটা নামিয়ে নিন।'); } };
-  $('again').onclick = () => enter(() => examPage(0));
+  $('dl').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = o.file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  $('sh').onclick = async () => { try { await navigator.share({files: [new File([await blob()], o.file, {type: 'image/png'})]}); } catch (e) { if (e?.name !== 'AbortError') toast('এখান থেকে শেয়ার করা গেল না। আগে ছবিটা নামিয়ে নিন।'); } };
+  if (again) $('again').onclick = again;
 };
 
 // ---------- কার্ড ও কুইজ ----------
@@ -488,14 +494,15 @@ $('vfix').onclick = () => { home = 'talk'; stack = []; enter(voicePage); };
 if (inClaude) $('vfix').hidden = true;
 
 // ---------- পাতা বদল ----------
-const VIEWS = ['talk', 'course', 'job', 'biz', 'owner', 'run'];
-const TABS = [['talk', 'অনুবাদ'], ['course', 'কোর্স'], ['job', 'চাকরি'], ['biz', 'ব্যবসা'], ['owner', 'ওনার']];
+const VIEWS = ['talk', 'course', 'job', 'biz', 'stage', 'owner', 'run'];
+const stageHome = initStage({$, esc, bnNum, shuffle, svg, P, I, S, save, markDay, toast, speak, listen, stopAll, onStop, check, clean, page, row, tile, onGo, enter, back, reset: h => { if (h) home = h; stack = []; }, show: v => show(v), bindOwn, certView, SR, MIC_ERR});
+const TABS = [['talk', 'অনুবাদ'], ['course', 'কোর্স'], ['job', 'চাকরি'], ['biz', 'ব্যবসা'], ['stage', 'মঞ্চ'], ['owner', 'ওনার']];
 $('nav').innerHTML = TABS.map(([k, n]) => `<button data-v="${k}">${I[k]}<span>${n}</span></button>`).join('');
 const show = v => {
   stopAll(); stack = []; home = v;
   for (const k of VIEWS) $('v-' + k).hidden = k !== v;
   for (const b of $('nav').children) b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  if (v === 'course') course(); $('main').scrollTop = 0;
+  if (v === 'course') course(); if (v === 'stage') stageHome(); $('main').scrollTop = 0;
 };
 $('nav').onclick = e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); };
 $('me').onclick = () => show('owner');
